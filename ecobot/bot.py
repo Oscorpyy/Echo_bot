@@ -29,6 +29,7 @@ class EcoBot(commands.Bot):
         )
         self.settings = settings
         self.started_at = datetime.now(timezone.utc)
+        self._commands_synced = False
 
     async def setup_hook(self) -> None:
         """Load all cogs and attach global app-command error handling before connect."""
@@ -38,7 +39,7 @@ class EcoBot(commands.Bot):
             logger.info("Extension chargée : %s", extension)
 
     async def sync_commands(self) -> None:
-        """Synchronize application commands to configured/connected guilds and globally."""
+        """Synchronize application commands cleanly without global/guild duplicates."""
         if self.settings.guild_id is not None:
             guild_obj = discord.Object(id=self.settings.guild_id)
             self.tree.copy_global_to(guild=guild_obj)
@@ -48,14 +49,18 @@ class EcoBot(commands.Bot):
                 self.settings.guild_id,
                 len(synced),
             )
-        else:
-            for guild in self.guilds:
-                self.tree.copy_global_to(guild=guild)
-                synced_guild = await self.tree.sync(guild=guild)
+            return
+
+        # Clear stale guild-specific duplicates so only canonical global commands exist.
+        for guild in self.guilds:
+            existing_guild_cmds = await self.tree.fetch_commands(guild=guild)
+            if existing_guild_cmds:
+                self.tree.clear_commands(guild=guild)
+                await self.tree.sync(guild=guild)
                 logger.info(
-                    "Commandes slash synchronisées sur '%s' (%d commandes).",
+                    "Doublons slash supprimés sur '%s' (%d commandes).",
                     guild.name,
-                    len(synced_guild),
+                    len(existing_guild_cmds),
                 )
 
         synced_global = await self.tree.sync()
@@ -71,10 +76,12 @@ class EcoBot(commands.Bot):
             self.settings.command_prefix,
             len(self.guilds),
         )
-        try:
-            await self.sync_commands()
-        except Exception as exc:
-            logger.error("Erreur lors de la synchronisation slash : %s", exc, exc_info=True)
+        if not self._commands_synced:
+            try:
+                await self.sync_commands()
+                self._commands_synced = True
+            except Exception as exc:
+                logger.error("Erreur lors de la synchronisation slash : %s", exc, exc_info=True)
 
     async def on_message(self, message: discord.Message) -> None:
         """Ignore bot messages and dispatch prefix commands."""
