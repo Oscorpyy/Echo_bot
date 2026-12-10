@@ -877,7 +877,7 @@ class VoiceCog(commands.Cog):
         interaction: discord.Interaction,
         current: str,
     ) -> list[app_commands.Choice[str]]:
-        candidates = self._recent_tts or list(DEFAULT_VOICE_SUGGESTIONS)
+        candidates = list(dict.fromkeys([*self._recent_tts, *DEFAULT_VOICE_SUGGESTIONS]))
         query = current.strip().lower()
         matches = [item for item in candidates if not query or query in item.lower()][:25]
         return [app_commands.Choice(name=item[:100], value=item[:100]) for item in matches]

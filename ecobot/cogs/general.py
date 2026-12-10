@@ -10,26 +10,16 @@ from discord.ext import commands
 from ecobot import __version__
 from ecobot.bot import EcoBot
 from ecobot.config import REQUIRED_PERMISSIONS
-from ecobot.utils import format_duration, resolve_ffmpeg_executable, split_message
+from ecobot.utils import format_duration, resolve_ffmpeg_executable
 
 logger = logging.getLogger("ecobot.general")
 
 
 class GeneralCog(commands.Cog):
-    """Basic health-check, info, echo, and command-sync commands."""
+    """Basic health-check, info, and command-sync commands."""
 
     def __init__(self, bot: EcoBot) -> None:
         self.bot = bot
-        self._recent_echoes: list[str] = []
-
-    def _record_echo(self, text: str) -> None:
-        cleaned = text.strip()
-        if not cleaned or len(cleaned) > 100:
-            return
-        if cleaned in self._recent_echoes:
-            self._recent_echoes.remove(cleaned)
-        self._recent_echoes.insert(0, cleaned)
-        del self._recent_echoes[15:]
 
     def _build_info_embed(self) -> discord.Embed:
         uptime = format_duration((datetime.now(timezone.utc) - self.bot.started_at).total_seconds())
@@ -98,45 +88,6 @@ class GeneralCog(commands.Cog):
     @commands.command(name="info", help="Afficher les informations et le statut du bot")
     async def prefix_info(self, ctx: commands.Context) -> None:
         await ctx.reply(embed=self._build_info_embed(), mention_author=False)
-
-    @app_commands.command(name="echo", description="Répéter un message dans le salon")
-    @app_commands.describe(message="Texte à renvoyer")
-    async def slash_echo(self, interaction: discord.Interaction, message: str) -> None:
-        chunks = split_message(message, max_length=1900)
-        if not chunks:
-            await interaction.response.send_message("Le message est vide.", ephemeral=True)
-            return
-
-        self._record_echo(message)
-        allowed = discord.AllowedMentions.none()
-        await interaction.response.send_message(chunks[0], allowed_mentions=allowed)
-        for chunk in chunks[1:]:
-            await interaction.followup.send(chunk, allowed_mentions=allowed)
-
-    @slash_echo.autocomplete("message")
-    async def echo_autocomplete(
-        self,
-        interaction: discord.Interaction,
-        current: str,
-    ) -> list[app_commands.Choice[str]]:
-        candidates = self._recent_echoes or ["bonjour", "test"]
-        query = current.strip().lower()
-        matches = [item for item in candidates if not query or query in item.lower()][:25]
-        return [app_commands.Choice(name=item[:100], value=item[:100]) for item in matches]
-
-    @commands.command(name="echo", aliases=["e", "rep"], help="Répéter un message dans le salon")
-    async def prefix_echo(self, ctx: commands.Context, *, message: str) -> None:
-        chunks = split_message(message, max_length=1900)
-        if not chunks:
-            await ctx.reply("Le message est vide.", mention_author=False)
-            return
-
-        self._record_echo(message)
-
-        allowed = discord.AllowedMentions.none()
-        await ctx.reply(chunks[0], mention_author=False, allowed_mentions=allowed)
-        for chunk in chunks[1:]:
-            await ctx.send(chunk, allowed_mentions=allowed)
 
     @commands.command(name="sync", help="Synchroniser immédiatement les commandes slash sur ce serveur")
     @commands.guild_only()

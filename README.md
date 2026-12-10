@@ -22,8 +22,8 @@ echo_bot/
     ├── bot.py               # Classe EcoBot, chargement des cogs et gestion des erreurs
     └── cogs/
         ├── __init__.py
-        ├── general.py       # Commandes de base (/ping, /info, /echo, !sync)
-        └── voice.py         # Commandes vocales (/join, /leave, /play, /stop, /voice)
+        ├── general.py       # Commandes de base (/ping, /info, !sync)
+        └── voice.py         # Commandes vocales (/join, /leave, /play, /stop, /voice, /soundboard)
 ```
 
 ---
@@ -104,11 +104,10 @@ Chaque commande existe en version **slash (`/`)** et **préfixée (`!`)** :
 |---|---|
 | `/ping` / `!ping` | Affiche la latence WebSocket du bot |
 | `/info` / `!info` | Affiche statut, uptime, cogs chargés, état FFmpeg et lien d'invitation |
-| `/echo <message>` / `!echo <message>` | Répète le message en toute sécurité (découpé si > 1900 caractères) |
 | `!sync` | Force la synchronisation des commandes slash sur le serveur courant |
 | `/join` / `!join` | Rejoint votre salon vocal actuel |
 | `/leave` / `!leave` | Quitte le salon vocal |
-| `/play <source>` / `!play <source>` | Lit un fichier audio local ou une URL via FFmpeg |
+| `/play [source]` / `!play [source]` | Lit un fichier audio local ou une URL via FFmpeg (avec autocomplétion) |
 | `/stop` / `!stop` | Arrête la lecture audio en cours |
 | `/voice [message]` / `!voice [message]` | Prononce le texte en vocal via TTS (auto-join + auto-leave, fonctionne aussi en MP) |
 | `/soundboard [nom]` / `!soundboard [nom]` | Lance un son du soundboard Discord par son nom (avec autocomplétion, ou liste les sons) |
