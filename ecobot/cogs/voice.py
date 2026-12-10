@@ -47,16 +47,35 @@ DEFAULT_VOICE_SUGGESTIONS: tuple[str, ...] = (
 
 
 def _ensure_opus_loaded() -> bool:
-    """Ensure libopus is loaded so Discord voice encoding works reliably."""
+    """Ensure libopus is loaded from system libraries or bundled PyAV fallback."""
     if discord.opus.is_loaded():
         return True
-    lib_name = ctypes.util.find_library("opus")
-    if lib_name:
+
+    candidates: list[str] = []
+    if found := ctypes.util.find_library("opus"):
+        candidates.append(found)
+    candidates.extend(["libopus.so.0", "libopus.so.1", "libopus.so"])
+
+    try:
+        import av
+
+        av_pkg_dir = Path(av.__file__).resolve().parent
+        for search_dir in (av_pkg_dir.parent / "av.libs", av_pkg_dir / ".dylibs", av_pkg_dir):
+            if search_dir.is_dir():
+                candidates.extend(str(p) for p in sorted(search_dir.glob("*opus*")) if p.is_file())
+    except Exception:
+        pass
+
+    for candidate in candidates:
         try:
-            discord.opus.load_opus(lib_name)
-        except OSError as exc:
-            logger.warning("Impossible de charger libopus (%s) : %s", lib_name, exc)
-    return discord.opus.is_loaded()
+            discord.opus.load_opus(candidate)
+            if discord.opus.is_loaded():
+                return True
+        except OSError:
+            continue
+
+    logger.warning("Impossible de charger libopus depuis le système ou PyAV.")
+    return False
 
 
 def _synthesize_tts_file(text: str, lang: str) -> Path:

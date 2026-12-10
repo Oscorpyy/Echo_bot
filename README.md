@@ -35,8 +35,7 @@ echo_bot/
   ```bash
   curl -LsSf https://astral.sh/uv/install.sh | sh
   ```
-- **FFmpeg** (fourni automatiquement via `imageio-ffmpeg`, ou système via `sudo pacman -S ffmpeg` / `sudo apt install ffmpeg`)
-- **libopus** *(sur serveur Linux minimal : `sudo apt install libopus0` si `Opus` est signalé manquant)*
+- **FFmpeg & libopus** (fournis automatiquement via `imageio-ffmpeg` et `av`, aucune installation système requise)
 - **GNU Screen** *(optionnel, pour `make run` en tâche de fond)*
 
 ---
