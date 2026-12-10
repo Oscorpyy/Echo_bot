@@ -144,6 +144,13 @@ class EcoBot(commands.Bot):
         """Handle errors raised by slash commands consistently."""
         original = getattr(error, "original", error)
 
+        if isinstance(original, discord.HTTPException) and original.code in (10062, 40060):
+            logger.warning(
+                "Interaction expirée ou déjà acquittée (code %s) — vérifiez qu'une seule instance du bot est lancée.",
+                original.code,
+            )
+            return
+
         if isinstance(error, app_commands.MissingPermissions):
             missing = ", ".join(error.missing_permissions)
             message = f"Permissions insuffisantes : `{missing}`."
@@ -157,10 +164,13 @@ class EcoBot(commands.Bot):
             logger.error("Erreur dans /%s : %s", cmd_name, original, exc_info=original)
             message = f"❌ Une erreur est survenue : `{original}`"
 
-        if interaction.response.is_done():
-            await interaction.followup.send(message, ephemeral=True)
-        else:
-            await interaction.response.send_message(message, ephemeral=True)
+        try:
+            if interaction.response.is_done():
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
 
 
 def create_bot(settings: Settings) -> EcoBot:
