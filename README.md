@@ -35,9 +35,8 @@ echo_bot/
   ```bash
   curl -LsSf https://astral.sh/uv/install.sh | sh
   ```
-- **FFmpeg** (requis pour la lecture audio dans les salons vocaux) :
-  - Arch Linux : `sudo pacman -S ffmpeg`
-  - Ubuntu / Debian : `sudo apt install ffmpeg`
+- **FFmpeg** (fourni automatiquement via `imageio-ffmpeg`, ou système via `sudo pacman -S ffmpeg` / `sudo apt install ffmpeg`)
+- **libopus** *(sur serveur Linux minimal : `sudo apt install libopus0` si `Opus` est signalé manquant)*
 - **GNU Screen** *(optionnel, pour `make run` en tâche de fond)*
 
 ---

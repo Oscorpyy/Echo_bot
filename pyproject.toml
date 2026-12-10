@@ -8,6 +8,7 @@ dependencies = [
     "davey>=0.1.7,<0.2.0",
     "discord.py[voice]>=2.7.1",
     "gtts>=2.5.4",
+    "imageio-ffmpeg>=0.8.2",
     "python-dotenv>=1.2.4",
 ]
 

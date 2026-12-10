@@ -57,8 +57,23 @@ def format_duration(total_seconds: float) -> str:
 
 
 def resolve_ffmpeg_executable(configured_path: str) -> str | None:
-    """Return a usable ffmpeg executable path if installed, otherwise None."""
+    """Return a usable ffmpeg executable path (system or bundled imageio-ffmpeg)."""
     candidate = Path(configured_path)
     if candidate.is_file():
         return str(candidate)
-    return shutil.which(configured_path)
+
+    system_ffmpeg = shutil.which(configured_path)
+    if system_ffmpeg:
+        return system_ffmpeg
+
+    if configured_path == "ffmpeg":
+        try:
+            import imageio_ffmpeg
+
+            bundled = imageio_ffmpeg.get_ffmpeg_exe()
+            if bundled and Path(bundled).is_file():
+                return bundled
+        except Exception:
+            return None
+
+    return None
